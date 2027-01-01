@@ -12,7 +12,7 @@ Credit is counted in points.
 |---|---|
 | Build a task that is accepted | 6 for each of its authors, three people at most |
 | Build a task of basic manipulation that is accepted | 3 for each of its authors |
-| Review a task and write both [reviews](REVIEW.md) | 2 |
+| Review a task and write both [reviews](REVIEW.md) | 2, or 1 for a [first review](REVIEW.md#who-can-review) |
 | Fix something small, report a problem, or suggest assets, once it is merged | 1, and 3 at most in all |
 | Build the framework, the Skill, or a tool that other tasks rely on, run experiments for the paper, analyze them, or write a part of it | 6 to 18. Agree on the work and its points with us before you start |
 
@@ -27,7 +27,7 @@ Round 1 has lower bars. They hold for the points you have when it closes.
 - **The three people per task** are those who designed it, built it, or tested it. The README of the task names them and says what each one did. It also names everybody else who helped.
 - **If two teams build the same part,** the one that [finishes it first](CONTRIBUTING.md#1-claim-one-part-of-a-game) gets it. The other one can turn its work into another part or into a level that is hard in a new way, and that counts as a task of its own.
 - **One proposal counts as one task**, however many levels grow out of it, and the limit of three people covers all of them.
-- **Reviewers** are assigned by a maintainer. To review, say so in the [discussions](https://github.com/primorLee/Game2Sim/discussions). Nobody reviews a task of their own.
+- **Reviewers** are assigned by a maintainer. [Who can review](REVIEW.md#who-can-review) says how you become one. Reviews and small fixes alone can make you a co-author, but not a core contributor.
 - **AI assistants** are welcome, but they cannot be authors. Say what they did, and name the person who checked it.
 - **A task that turns out to be copied or made up** is removed, and the credit for it goes with it.
 
@@ -56,7 +56,7 @@ You confirm your name, your affiliation, and what you did, correct what is wrong
 
 The list of authors of round 1 closes one day after the round. For this round, send your details with your pull request, answer within a day, and create a profile on [OpenReview](https://openreview.net/) now, because a new profile can take two weeks to be activated.
 
-If we ever change this page, the change applies only to tasks that are proposed after it. It last changed on 1 January 2027, when the points and the two rounds came in.
+The newest version of this page applies to every task, also to those proposed earlier. It last changed on 1 January 2027, when the points and the two rounds came in.
 
 ## Questions and disputes
 
