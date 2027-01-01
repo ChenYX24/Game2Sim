@@ -1,7 +1,7 @@
-"""Plays a level through the tools of env/interface.py alone, in the place of a model.
+"""Plays a level with the tools of env/interface.py. It shows that they are enough to act, and how to connect a model.
 
-It shows that the tools are enough, and how to connect a model. Where a model looks at the picture, pixel() computes where
-the thing is in the picture, as a whole pixel. The place in the room then comes from the picture, through point().
+It does not look at pictures. It reads the true layout: who goes first, where the gate and the exits are, and where the gems and
+the buttons are. For gems and buttons it computes the pixel, and point() turns this pixel into a place in the room, as for a model.
 """
 
 import math

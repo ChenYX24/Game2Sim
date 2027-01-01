@@ -4,7 +4,7 @@ Every round that run() plays goes into recordings/<plan>-<seed>.npz, 20 rows a s
 
     t         seconds                         qpos      the position of every joint, in the order of the model
     ctrl      the target of every motor       score     gems in the bins
-    contacts  0 or 1 for each name in `contact_names`
+    contacts  0 or 1 for each name in `contact_names`. For a gem in fingers, 1 is red, 2 is blue, and 3 is both
     doing     what each robot does, as a number into `actions`
     events    the trace of the round as JSON, the same as in results/traces/
 """

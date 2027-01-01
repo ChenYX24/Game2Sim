@@ -4,8 +4,8 @@ The physics model of env/scene.py stays as it is. dress() builds the same bodies
 away every shape that only contact needs, and hangs the seen shapes onto the same bodies. Nothing in the dressed model has contact,
 and nobody steps it. look/view.py copies the joint positions over, so a picture shows the state of the trial and cannot change it.
 
-No shape follows the artwork of the game. Seen shapes keep to the contact shapes: within 5 mm where a robot touches something,
-and within 4 cm on walls and frames.
+No shape follows the artwork of the game. Seen shapes follow the contact shapes roughly: some faces of a
+pedestal lie 14 mm deeper, and the beam over the gate is decoration.
 """
 
 import math

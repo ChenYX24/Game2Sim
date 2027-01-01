@@ -36,7 +36,8 @@ TOOLS = {
 }
 BRIEFING = """Two robots, red and blue, start in the room on the left. Collect all gems and get both robots out.
 - A robot collects gems of its own color only, in its own bin. There is one in each room for each robot.
-- The gate between the rooms is open only while somebody holds one of the two yellow buttons. There is one in each room.
+- The gate between the rooms opens while somebody holds one of the two yellow buttons, and starts to close when nobody does.
+  There is one button in each room.
 - The exit is the square of a robot's color in the room on the right. It takes a robot that has both gems and stands still
   on it, and the robot does not come back.
 - You lose the level if a robot keeps the closing gate from closing, lifts a gem of the other color, or throws a gem."""
@@ -69,7 +70,7 @@ class Session:
     def point(self, camera, u, v):
         """The place that the pixel (u, v) shows, from the upper left corner, as x, y, z in m. None if nothing is there.
 
-        It looks at the shapes that touch. What the picture shows lies within 4 cm of them, and the ruins outside the walls count as ground."""
+        It looks at the simple shapes of the simulation. What the picture shows can differ from them by some cm, and the ruins outside the walls count as ground."""
         camera = self.level.model.camera(camera).id
         slope = math.tan(math.radians(self.level.model.cam_fovy[camera]) / 2)
         ray = np.array([(2 * (u + 0.5) / WIDE - 1) * slope * WIDE / HIGH, (1 - 2 * (v + 0.5) / HIGH) * slope, -1.0])

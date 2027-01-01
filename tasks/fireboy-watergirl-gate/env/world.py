@@ -126,6 +126,32 @@ class World:
             game.happen("gate_open")
         if self.gate_shut.step(dt, wide < 0.02) == "began":
             game.happen("gate_shut")
+        # the gems come first, because an exit asks where they are at this very moment
+        for name, body in self.gem_body.items():
+            by = touch.get(self.gem_code[name], ())
+            x, y, z = (float(v) for v in d.xpos[body])
+            own = name.split("_")[0]
+            for i, colour in enumerate(lay.COLOURS, start=1):
+                if colour == own:
+                    bx, by_, angle = self.base_of(colour)
+                    dx, dy = x - bx, y - by_
+                    place = (dx * math.cos(angle) + dy * math.sin(angle), dy * math.cos(angle) - dx * math.sin(angle), z)
+                    hx, hy = scene.BIN_HALF
+                    low, high = (scene.BIN_X - hx, -hy, scene.BIN_LOW), (scene.BIN_X + hx, hy, scene.BIN_TOP)
+                    # the fingers have to let go of it first, and may touch it later when they bring the second one
+                    held = self.binned[name]
+                    here = inside(place, low, high)
+                    change = held.step(dt, here and (held.on or 10 * i not in by))
+                    if change:
+                        game.happen("gem_collected" if change == "began" else "gem_lost", gem=name, robot=colour)
+                    (self.loose.add if held.on and not here else self.loose.discard)(name)
+                # lifted once nothing but these fingers touches it, and in the hand from then on until they let go
+                lifted = self.lifted[name, colour]
+                if lifted.step(dt, 10 * i in by if lifted.on else set(by) == {10 * i}) == "began":
+                    game.happen("gem_lifted" if colour == own else "partner_gem_taken", gem=name, robot=colour)
+            if self.flight[name].step(x, y, bool(by)):
+                game.happen("gem_thrown", gem=name)
+            self.passes(name, x, y)
         by_gate = touch.get(3, ())
         closing = not game.gate_wants_open() and wide > 0.02
         for i, colour in enumerate(lay.COLOURS, start=1):
@@ -147,30 +173,6 @@ class World:
             elif self.docked[colour].step(dt, slow and away < 0.15 and game.may_dock(colour) and not self.loose & game.gems[colour]) == "began":
                 game.happen("docked", robot=colour)
             self.robots[colour].parked = game.parked(colour)
-        for name, body in self.gem_body.items():
-            by = touch.get(self.gem_code[name], ())
-            x, y, z = (float(v) for v in d.xpos[body])
-            own = name.split("_")[0]
-            for i, colour in enumerate(lay.COLOURS, start=1):
-                if colour == own:
-                    bx, by_, angle = self.base_of(colour)
-                    dx, dy = x - bx, y - by_
-                    place = (dx * math.cos(angle) + dy * math.sin(angle), dy * math.cos(angle) - dx * math.sin(angle), z)
-                    hx, hy = scene.BIN_HALF
-                    low, high = (scene.BIN_X - hx, -hy, scene.BIN_LOW), (scene.BIN_X + hx, hy, scene.BIN_TOP)
-                    # the fingers have to let go of it first, and may touch it later when they bring the second one
-                    held = self.binned[name]
-                    here = inside(place, low, high)
-                    change = held.step(dt, here and (held.on or 10 * i not in by))
-                    if change:
-                        game.happen("gem_collected" if change == "began" else "gem_lost", gem=name, robot=colour)
-                    (self.loose.add if held.on and not here else self.loose.discard)(name)
-                # it is in the fingers, and touches neither its pedestal nor a bin
-                if self.lifted[name, colour].step(dt, 10 * i in by and not {0, 1, 2} & set(by)) == "began":
-                    game.happen("gem_lifted" if colour == own else "partner_gem_taken", gem=name, robot=colour)
-            if self.flight[name].step(x, y, bool(by)):
-                game.happen("gem_thrown", gem=name)
-            self.passes(name, x, y)
         game.settle(shut=self.gate_shut.on, beyond={c for c in lay.COLOURS if self.base_of(c)[0] > 0}, loose=self.loose)
 
     def passes(self, name, x, y):
@@ -189,6 +191,6 @@ class World:
         d, touch = self.data, self.touching
         bits = [int(3 in touch.get(i, ()) or 3 in touch.get(10 * i, ())) for i in (1, 2)]
         bits += [bool({2, 20} & (touch.get(1, set()) | touch.get(10, set())))]
-        bits += [10 in touch.get(code, ()) or 20 in touch.get(code, ()) for code in self.gem_code.values()]
+        bits += [(10 in touch.get(code, ())) + 2 * (20 in touch.get(code, ())) for code in self.gem_code.values()]
         bits += [held.on for held in self.pressed.values()]
         return self.game.seconds, d.qpos.copy(), d.ctrl.copy(), [int(b) for b in bits], self.game.score, [r.doing for r in self.robots.values()]

@@ -92,7 +92,7 @@ def nothing(level):
 
 
 def by_tools(level):
-    """Plays through the tools that a model gets, see by_tools.py. It ends the level itself, so nothing is left for the runner to do."""
+    """Acts with the tools that a model gets, see by_tools.py. It ends the level itself, so nothing is left for the runner to do."""
     from policies.by_tools import play
 
     play(level)

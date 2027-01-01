@@ -41,11 +41,12 @@ def run(plan, seed, rules_off=()):
     game = Game(rules_off)
     level = World(lay.layout_of(seed), game)
     start = level.start()
-    moves = (plan if callable(plan) else getattr(plans, plan))(level)
     try:
+        moves = (plan if callable(plan) else getattr(plans, plan))(level)
         while not game.over:  # the rules stop a round that never ends
             next(moves, None)  # a finished plan does nothing more, and the clock runs on
-            level.step()
+            if not game.over:  # a policy may play to the end by itself
+                level.step()
     finally:
         name = plan if isinstance(plan, str) else plan.__name__
         save(ROUNDS / ("-".join([name, *(f"no_{rule}" for rule in rules_off), str(seed)]) + ".npz"), level, name, seed, rules_off)

@@ -1,6 +1,8 @@
 """The environment itself. The check on GitHub has no simulator, so these tests skip themselves there."""
 
 import gc
+import shutil
+import tempfile
 import unittest
 from importlib.util import find_spec
 from pathlib import Path
@@ -131,6 +133,62 @@ class Level(unittest.TestCase):
         level = self.finished()
         self.looks(level, 300)
         self.assertTrue(level.game.completed, "and with all gems in place the same robots win")
+
+    def test_an_exit_takes_no_robot_whose_gem_falls_out_in_that_very_moment(self):
+        import mujoco
+
+        level = self.finished()
+        last = 0
+        while not level.game.out:
+            self.looks(level, 1)
+            last += 1
+        for colour, partner in (("red", "blue"), ("blue", "red")):
+            level = self.finished()
+            self.looks(level, last - 1)
+            self.assertEqual(level.game.out, set())
+            level.data.qpos[level.model.joint(f"{colour}_near").qposadr[0] + 2] = 0.9
+            mujoco.mj_forward(level.model, level.data)
+            self.looks(level, 1)
+            self.assertEqual(level.game.out, {partner})
+            self.looks(level, 60)
+            self.assertEqual((level.game.out, level.game.score, level.game.sub_goals() - len(level.game.ever_across)), ({partner}, 3, 4))
+
+    def test_a_gem_is_lifted_once_until_the_fingers_let_go(self):
+        level = self.level()
+        code, told = level.gem_code["red_near"], []
+        for by, looks in (({0, 10}, 30), ({10}, 30), ({1, 10}, 30), ({10}, 30), ({3, 10}, 30), (set(), 30), ({10, level.gem_code["red_far"]}, 30), ({10}, 30)):
+            level.contacts = lambda: {code: by}
+            self.looks(level, looks)
+            told.append(sum(e["event"] == "gem_lifted" for e in level.game.events))
+        self.assertEqual(told, [0, 1, 1, 1, 1, 1, 1, 2])
+
+    def test_a_policy_that_plays_to_the_end_by_itself_gets_no_step_more(self):
+        from env import trial
+
+        levels = []
+
+        def alone(level):
+            levels.append(level)
+            level.game.number["longest_round"] = 0.1
+            while not level.game.over:
+                level.step()
+            yield
+
+        def breaks(level):
+            level.step()
+            raise RuntimeError("on purpose")
+
+        kept, trial.ROUNDS = trial.ROUNDS, Path(tempfile.mkdtemp())
+        try:
+            trial.run(alone, 100)
+            self.assertEqual(round(levels[0].data.time, 3), 0.1)
+            self.assertEqual(len({row[0] for row in levels[0].rows}), len(levels[0].rows), "no moment is kept twice")
+            with self.assertRaises(RuntimeError):
+                trial.run(breaks, 100)
+            self.assertTrue((trial.ROUNDS / "breaks-100.npz").exists(), "a round that breaks leaves its recording")
+        finally:
+            shutil.rmtree(trial.ROUNDS)
+            trial.ROUNDS = kept
 
     def test_a_robot_that_is_out_stays_out_when_it_trembles(self):
         for off in ((), ("exit_keeps_robot",)):

@@ -1,7 +1,7 @@
 """The skills that every plan shares: drive, grasp, stow, press, let go, and dock.
 
 A skill is a generator. It yields once per control step, 50 times a second, and returns True if it got there.
-The limits of speed are set here in advance(), below the skills, so no policy can move faster than another.
+advance() limits the speed that every skill and every policy can ask for.
 """
 
 import math

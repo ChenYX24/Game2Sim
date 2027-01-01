@@ -24,12 +24,17 @@ WORDS = {
     "button_released": "{button} button released", "gate_open": "the gate is open", "gate_shut": "the gate is shut", "crossed": "{robot} is through the gate",
     "went_back": "{robot} went back", "docked": "{robot} is out", "left_exit": "{robot} left its exit", "gate_blocked": "{robot} blocks the closing gate: level lost",
     "partner_gem_taken": "{robot} took a gem of its partner: level lost", "gem_thrown": "a gem was thrown: level lost", "through_the_wall": "through the wall: level lost",
-    "both_robots_are_out": "both robots are out: level completed", "nobody_can_open_the_gate": "nobody can open the gate anymore: level lost", "round_too_long": "stopped after 240 s",
+    "both_robots_are_out": "both robots are out: level completed", "nobody_can_open_the_gate": "no partner is left to hold the gate: level lost", "round_too_long": "stopped after 240 s",
 }
 # Where the film of the losing plan stops for a moment: seconds after an event, how long, and what to read meanwhile
 STOPS = {"lose": (("crossed", 1.5, 4.0, "Mistake: {first} should hold the far button for {second}, but goes for its own gem."),
-                  ("nobody_can_open_the_gate", 0.0, 5.0, "{second} let go to follow. The gate is shut, {first} is out, and nobody can open it."))}
+                  ("nobody_can_open_the_gate", 0.0, 5.0, "{first} is out, and the gate is shut. {second} has no partner who holds it open."))}
 BUSY = ("grasping", "placing", "pressing", "blocking the gate")
+
+
+def row_at(film, now):
+    """The last row of the recording that is not later than this moment."""
+    return max(0, int(np.searchsorted(film["t"], now + 1e-3, side="right")) - 1)
 
 
 def watched(film, row, before):
@@ -48,7 +53,7 @@ def caption(picture, film, now, row, robot, camera, speed, lesson=None):
     image = Image.fromarray(picture)
     draw = ImageDraw.Draw(image, "RGBA")
     big, small = ImageFont.load_default(34), ImageFont.load_default(26)
-    past = [e for e in film["events"] if e["t"] <= now + 1e-3]
+    past = [e for e in film["events"] if e["t"] <= film["t"][row] + 1e-3]  # picture, score, and sub-goals come from the same row
     goals = past[-1]["sub_goals"] if past else 0
     about = film["about"]
     off = f", rule off: {', '.join(about['rules_off'])}" if about["rules_off"] else ""
@@ -83,7 +88,7 @@ def frames(film, draw_level, speed, seconds, hold_s=2.5, begin=0.0):
         words = words.format(first=first, second=second)
         stops += [(e["t"] + after, long, words[0].upper() + words[1:]) for e in film["events"] if e["event"] == name][:1]
     for now in times:
-        row = min(int(np.searchsorted(film["t"], now)), len(film["t"]) - 1)
+        row = row_at(film, now)
         who = watched(film, row, who)
         picture = draw_level(row, "level", (WIDE, HIGH))
         for top, camera in ((GATE_TOP, "gate"), (ROBOT_TOP, "/".join(who))):
