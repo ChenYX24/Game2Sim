@@ -16,7 +16,13 @@ The catalog suggests this part in one line. The plan was made by Claude and agre
 
 ## Measurements of the robot
 
-@MEASURES@
+Measured once, on seed 100, with `red` and its near gem.
+
+- The fingers press with 52 N from each side. The gem weighs 0.8 N
+- After nine drives and three sudden stops, the gem had moved about 10 mm in the hand. It did not fall, but it does slip
+- Grasping takes 3.7 s, putting it into the bin 2.5 s, and pressing 2.5 s
+- The hand pushes the button with about 27 N, and the cap goes down as far as it can
+- The gate opens within 2.6 s, and after the button is let go it is shut within 2.8 s
 
 ## Done
 
@@ -48,7 +54,7 @@ The catalog suggests this part in one line. The plan was made by Claude and agre
 - **From the front, the wall hid the robot in the gateway.** Rays from 50 places to both robots, over a whole round, found the place of the camera in `film.py`. The camera `level` of a model still sees the wall from its narrow side, so a model also gets the camera `gate`.
 - **Two arches behind the exits hid half of each exit** in the film. They stand on the back wall now.
 - **The first stone had joints of its own**, so the cut stones looked as if they were built twice. The walls use a stone without joints.
-- **`point()` once built the dressed level too**, and a round through the tools took 382 MB. It uses the shapes of the trial again, and the peak is 214 MB. The table was not touched by this: its plans never call `point()`.
+- **`point()` once built the dressed level too**, and a round through the tools took 382 MB. It uses the shapes of the trial again, and the peak is 214 MB. The tests of the reset kept every level they made and grew to 761 MB. They free them now and stay at 219 MB. The table was not touched by this: its plans never call `point()`.
 
 ## Shortcuts that were tried
 
@@ -67,4 +73,4 @@ Also tried: a gem on top of a button. It weighs 0.8 N, and the cap needs 17 N, s
 
 - Any change in `env/` or `policies/` makes the table old. `film.py` and `extra.py` lie outside for this reason.
 - `env/layout.py` has a `VERSION`. Raise it when an old seed gives another layout.
-- Halving the time step to 1 ms changed no ending: `win` on seed 100 took 59.39 s and `lose` on seed 101 took 43.48 s, as before within 0.1 s. This was tried once on an earlier version, before the event `gem_lifted` came in.
+- Halving the time step to 1 ms changed no ending on seed 400: `win` took 58.03 s in place of 58.07, `lose` 42.74 in place of 42.76, and `wedge` 20.83 in place of 20.85. This was tried once.

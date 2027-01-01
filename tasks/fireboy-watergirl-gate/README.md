@@ -73,7 +73,7 @@ python skills/game2sim/scripts/run_trials.py tasks/fireboy-watergirl-gate --repl
 python skills/game2sim/scripts/check_task.py tasks/fireboy-watergirl-gate
 ```
 
-The fourth command repeats one row of the table. @TIMES@ Every round leaves a recording in `recordings/`, which git ignores.
+The fourth command repeats one row of the table. One trial takes 2 to 9 s of processor time. On our computer, which was busy with other work, it took 4 to 40 s. All 320 trials took 33 minutes of processor time. The peak memory was 224 MB. Every round leaves a recording in `recordings/`, which git ignores.
 
 Pictures and videos need the surfaces of the temple, 18 files, 13 MB. The renderer is Filament, which comes with MuJoCo. On a computer without a graphics card, set `G2S_SOFTWARE=1`. The processor then needs about 2 s for a frame:
 
@@ -93,19 +93,22 @@ python film.py results/rounds/win-300.npz --out downloads/win.mp4 --seconds 5
 | Losing plan | `lose` | 0/16 | 0 | 42.7 | 3 | 62.5 |
 | Losing plan, tested rule off | `lose` | 16/16 | 0 | 68.93 | 4 | 100 |
 | Shortcut | `wedge` | 0/16 | 0 | 21.4 | 2 | 25 |
-| Winning plan, new seeds | `win` | 2/2 | 0 | 57.86 | 4 | 100 |
-| Losing plan, new seeds | `lose` | 0/2 | 0 | 42.48 | 3 | 62.5 |
-| Losing plan, tested rule off, new seeds | `lose` | 2/2 | 0 | 68.69 | 4 | 100 |
-| Shortcut, new seeds | `wedge` | 0/2 | 0 | 21.09 | 2 | 25 |
+| Winning plan, new seeds | `win` | 64/64 | 0 | 58.19 | 4 | 100 |
+| Losing plan, new seeds | `lose` | 0/64 | 0 | 42.85 | 3 | 62.5 |
+| Losing plan, tested rule off, new seeds | `lose` | 64/64 | 0 | 69.03 | 4 | 100 |
+| Shortcut, new seeds | `wedge` | 0/64 | 0 | 21.58 | 2 | 25 |
 <!-- /results -->
 
-@FINDINGS@
+- **What the table shows.** The two plans differ only in what the first robot does after the gate. When it holds the far button, all 80 levels are completed. When it goes on, all 80 end with `nobody_can_open_the_gate`, and never with the clock. When the gate no longer needs a held button, the same losing plan completes all 80
+- **New layouts.** 60 of the 64 new seeds, 500 to 559, were played once after the last change of the code, with all four conditions. The other 4, 400 to 403, had been played before, so they are new to the table and not to us
+- **The shortcut needs a rule of our own.** `wedge` keeps the gate from closing with its body, and `no_gate_blocking` ends the level. Without this rule, `wedge` wins on all 8 seeds that we tried, 400 to 407, and it is a few seconds quicker than the winning plan. We found no source that says what the game does there, see [RULES.md](RULES.md#what-the-player-cannot-do)
+- **Repeats.** 9 rows were played again on the same computer and came out the same. Nobody has run this task on another computer
 
-- Videos: not rendered yet. [film.py](film.py) makes them from `results/rounds/win-300.npz` and `results/rounds/lose-300.npz`
-- Recordings: one winning trial for each of the 16 seeds and one losing trial, 20 rows a second, in [results/rounds/](results/rounds). [env/recording.py](env/recording.py) says what is in them
+- Videos: a win and a loss are rendered, and the links follow as soon as the author has put them online. [film.py](film.py) made them from `results/rounds/win-300.npz` and `results/rounds/lose-300.npz`. Both show the whole round at normal speed. The one of the losing plan stops twice to say what went wrong
+- Recordings: the winning trial of each of the 80 seeds and the losing trial of seed 300, 20 rows a second, 18 MB, in [results/rounds/](results/rounds). [env/recording.py](env/recording.py) says what is in them
 - What was checked in the original game, and what only in simulation: nothing was checked in the game, and nobody has played it for this task. The rules come from four web pages, and everything else was seen in simulation only
 - Checks that do not pass or do not apply, and why: none
-- What was not tested: a comparison with the original game, a model or a learned policy, a real robot, and the pictures of the cameras. The pictures were only checked with rays, because the computer that ran the trials does not render
+- What was not tested: a comparison with the original game, a model or a learned policy, a real robot, and the pictures of other seeds than 300
 
 ## Work record
 
