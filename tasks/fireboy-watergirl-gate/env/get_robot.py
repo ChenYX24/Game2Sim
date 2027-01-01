@@ -2,7 +2,7 @@
 
     python env/get_robot.py
 
-22 files, 8 MB, no account. They go into downloads/, which git ignores. Files that are there and right are kept.
+22 files, 7 MB, no account. They go into downloads/, which git ignores. Files that are there and right are kept.
 """
 
 import hashlib

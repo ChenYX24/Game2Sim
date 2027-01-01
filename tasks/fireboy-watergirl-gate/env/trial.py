@@ -3,6 +3,7 @@
 The runner of the Skill calls run() for every plan, every seed, and every condition.
 """
 
+import gc
 from pathlib import Path
 
 from env import layout as lay
@@ -36,6 +37,7 @@ def run(plan, seed, rules_off=()):
     from env.recording import save  # imported here, because both need packages that the check on GitHub lacks
     from env.world import World
 
+    gc.collect()  # the level of the round before holds itself in a circle, and each one takes 70 MB
     game = Game(rules_off)
     level = World(lay.layout_of(seed), game)
     start = level.start()
