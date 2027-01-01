@@ -18,7 +18,7 @@ RULES = {
     "no_gate_blocking": "a robot that keeps the closing gate from closing loses the level",
     "no_partner_gems": "a robot that lifts a gem of the other color loses the level",
     "no_throwing": "a gem that flies loses the level",
-    "exit_keeps_robot": "a robot that has its gems and stands in its exit is out and cannot come back",
+    "exit_keeps_robot": "a robot that has its gems and stands still in its exit is out for good. Off: it is out until it drives out of the square",
 }
 # what the player cannot do, and the rule that ends the level when it happens. Nothing switches the wall off
 FOULS = {"gate_blocked": "no_gate_blocking", "partner_gem_taken": "no_partner_gems", "gem_thrown": "no_throwing", "through_the_wall": None}
@@ -32,6 +32,7 @@ class Game:
         self.off = set(off)
         self.number = {name: here for name, (_, here, _, _) in NUMBERS.items()}
         self.seconds, self.score = 0.0, 0
+        self._ms = 0  # whole milliseconds, because many small steps of a float do not add up to 240 s
         self.over = self.completed = self.timed_out = False
         self.events = []
         self.pressed, self.opened = set(), False
@@ -103,20 +104,30 @@ class Game:
             self.end(event, **who, **facts, reason="the game does not allow this, so the level is lost")
             return
         self.tell(event, **who, **facts)
-        if self.out == set(ROBOTS):
-            self.end("both_robots_are_out", completed=True)
-        elif self.stuck():
-            self.end("nobody_can_open_the_gate", reason="one robot is out for good, and the other one stands in the near room before a shut gate")
 
-    def stuck(self):
+    def settle(self, shut=None, beyond=None, loose=()):
+        """Judges the level after everything that happened in one moment has been told. So a foul or a lost gem counts before a win.
+
+        The scene can say what it sees right now: whether the gate is `shut`, which robots are `beyond` it, and which gems are
+        `loose`, which means that they count as collected and are not in their bin. Without it, the last events decide.
+        """
+        if self.over:
+            return
+        shut, beyond = self.shut if shut is None else shut, self.across if beyond is None else beyond
+        if self.out == set(ROBOTS) and self.score == self.number["players"] * self.number["gems_each"] and not loose:
+            self.end("both_robots_are_out", completed=True)
+        elif shut and self.stuck(beyond):
+            self.end("nobody_can_open_the_gate", reason="one robot is out for good, and the other one stands in the near room before a shut gate")
+        elif self._ms >= 1000 * self.number["longest_round"]:
+            self.end("round_too_long", timed_out=True, reason="a limit of this task and not of the game")
+
+    def stuck(self, beyond):
         """One robot is out and cannot come back. The other one would have to hold the near button and drive through at the same time."""
         kept = [robot for robot in self.out if self.parked(robot)]
         left = [robot for robot in ROBOTS if robot not in self.out]
-        return len(kept) == 1 and len(left) == 1 and left[0] not in self.across and self.shut and not self.gate_wants_open()
+        return len(kept) == 1 and len(left) == 1 and left[0] not in beyond and not self.gate_wants_open()
 
     def tick(self, dt):
-        if self.over:
-            return
-        self.seconds += dt
-        if self.seconds >= self.number["longest_round"]:
-            self.end("round_too_long", timed_out=True, reason="a limit of this task and not of the game")
+        if not self.over:
+            self._ms += round(1000 * dt)
+            self.seconds = self._ms / 1000

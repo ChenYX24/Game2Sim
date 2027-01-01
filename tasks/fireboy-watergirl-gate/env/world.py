@@ -53,6 +53,7 @@ class World:
         self.flight = {name: Flight(0.25) for name in plan["gems"]}
         self.docked = {c: Held(1.0, 0.0) for c in lay.COLOURS}
         self.far = dict.fromkeys(lay.COLOURS, False)
+        self.loose = set()  # gems that count as collected and are not in their bin right now
         self.side = {name: -1 if d.xpos[body][0] < 0 else 1 for name, body in self.gem_body.items()}
         self.side.update(dict.fromkeys(lay.COLOURS, -1))
         self.slides = {c: [m.joint(f"{c}/{j}").dofadr[0] for j in JOINTS[:2]] for c in lay.COLOURS}
@@ -138,9 +139,13 @@ class World:
                 game.happen("crossed" if far else "went_back", robot=colour)
             ex, ey = plan["exits"][colour]
             slow = math.hypot(*(d.qvel[at] for at in self.slides[colour])) < 0.02 if far else False
-            change = self.docked[colour].step(dt, slow and abs(x - ex) < 0.15 and abs(y - ey) < 0.15 and game.may_dock(colour))
-            if change:
-                game.happen("docked" if change == "began" else "left_exit", robot=colour)
+            away = max(abs(x - ex), abs(y - ey))
+            if colour in game.out:  # only driving out of the square ends it, and only if the exit does not keep the robot
+                if away > 0.20 and not game.parked(colour):
+                    self.docked[colour] = Held(1.0, 0.0)
+                    game.happen("left_exit", robot=colour)
+            elif self.docked[colour].step(dt, slow and away < 0.15 and game.may_dock(colour) and not self.loose & game.gems[colour]) == "began":
+                game.happen("docked", robot=colour)
             self.robots[colour].parked = game.parked(colour)
         for name, body in self.gem_body.items():
             by = touch.get(self.gem_code[name], ())
@@ -155,15 +160,18 @@ class World:
                     low, high = (scene.BIN_X - hx, -hy, scene.BIN_LOW), (scene.BIN_X + hx, hy, scene.BIN_TOP)
                     # the fingers have to let go of it first, and may touch it later when they bring the second one
                     held = self.binned[name]
-                    change = held.step(dt, inside(place, low, high) and (held.on or 10 * i not in by))
+                    here = inside(place, low, high)
+                    change = held.step(dt, here and (held.on or 10 * i not in by))
                     if change:
                         game.happen("gem_collected" if change == "began" else "gem_lost", gem=name, robot=colour)
+                    (self.loose.add if held.on and not here else self.loose.discard)(name)
                 # it is in the fingers, and touches neither its pedestal nor a bin
                 if self.lifted[name, colour].step(dt, 10 * i in by and not {0, 1, 2} & set(by)) == "began":
                     game.happen("gem_lifted" if colour == own else "partner_gem_taken", gem=name, robot=colour)
             if self.flight[name].step(x, y, bool(by)):
                 game.happen("gem_thrown", gem=name)
             self.passes(name, x, y)
+        game.settle(shut=self.gate_shut.on, beyond={c for c in lay.COLOURS if self.base_of(c)[0] > 0}, loose=self.loose)
 
     def passes(self, name, x, y):
         """Whether something changed rooms, and whether it did so through the open gate."""

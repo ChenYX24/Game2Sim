@@ -9,6 +9,7 @@ def play(game, *events):
     for event, facts in events:
         game.tick(1.0)
         game.happen(event, **facts)
+        game.settle()
     return game
 
 
@@ -85,12 +86,45 @@ class Rules(unittest.TestCase):
 
     def test_a_round_that_never_ends_is_stopped(self):
         game = Game()
-        for _ in range(239):
-            game.tick(1.0)
+        for _ in range(23999):
+            game.tick(0.01)
+            game.settle()
         self.assertFalse(game.over)
-        game.tick(1.0)
+        game.tick(0.01)
+        game.settle()
+        self.assertEqual(game.seconds, 240.0)
         self.assertTrue(game.over and game.timed_out and not game.completed)
         self.assertEqual(game.events[-1]["event"], "round_too_long")
+
+    def test_what_goes_wrong_in_the_last_moment_counts_before_the_win(self):
+        for event, facts, over in (("gem_lost", dict(robot="blue", gem="blue_far"), False), ("gem_thrown", dict(gem="blue_far"), True)):
+            game = play(Game(), *OPENING, *HELPED, *gems("blue"), ("docked", dict(robot="blue")), *gems("red"))
+            game.tick(0.01)
+            game.happen("docked", robot="red")
+            game.happen(event, **facts)  # in the same moment
+            game.settle()
+            self.assertEqual((game.over, game.completed), (over, False), event)
+        # a gem that is on its way out of a bin does not count as lost yet, and the win waits for it
+        game = play(Game(), *OPENING, *HELPED, *gems("blue"), ("docked", dict(robot="blue")), *gems("red"))
+        game.happen("docked", robot="red")
+        game.settle(loose={"red_near"})
+        self.assertFalse(game.over)
+        game.settle()
+        self.assertTrue(game.completed)
+
+    def test_a_gate_that_is_still_closing_is_not_shut(self):
+        game = play(Game(), ("button_pressed", NEAR), ("crossed", dict(robot="blue")), *gems("blue"), ("docked", dict(robot="blue")))
+        game.happen("button_released", button="near")  # the gate never opened all the way, so there was no gate_open
+        game.settle(shut=False)
+        self.assertFalse(game.over)
+        game.settle(shut=True)
+        self.assertEqual(game.events[-1]["event"], "nobody_can_open_the_gate")
+
+    def test_a_partner_that_is_already_behind_the_gate_is_not_shut_out(self):
+        game = play(Game(), ("button_pressed", NEAR), ("gate_open", {}), ("crossed", dict(robot="blue")), *gems("blue"), ("docked", dict(robot="blue")))
+        game.happen("button_released", button="near")
+        game.settle(shut=True, beyond={"red", "blue"})
+        self.assertFalse(game.over)
 
     def test_lifting_a_gem_is_reported_and_earns_nothing(self):
         game = play(Game(), ("gem_lifted", dict(robot="red", gem="red_near")))

@@ -91,6 +91,73 @@ class Level(unittest.TestCase):
         self.assertEqual(self.play("lift_partners_gem").game.events[-1]["event"], "partner_gem_taken")
         self.assertEqual(self.play("throw").game.events[-1]["event"], "gem_thrown")
 
+    def finished(self, off=()):
+        """Both robots stand in their exits with their gems in their bins, and nothing has been judged yet. The physics stands still."""
+        import math
+
+        import mujoco
+
+        level = self.level(off=off)
+        for colour, (x, y) in level.plan["exits"].items():
+            for at, value in zip(level.q[colour], (x, y, 0.0)):
+                level.data.qpos[at] = value
+            level.side[colour], level.far[colour] = 1, True
+            level.game.across.add(colour)
+            for name, dy in ((f"{colour}_near", 0.06), (f"{colour}_far", -0.06)):
+                gem = level.model.joint(name).qposadr[0]
+                level.data.qpos[gem:gem + 7] = (x + 0.25, y + dy, 0.375, math.cos(0), 0, 0, 0)
+                level.side[name] = 1
+        mujoco.mj_forward(level.model, level.data)
+        level.contacts = lambda: {code: {1, 2} for code in level.gem_code.values()}
+        return level
+
+    def looks(self, level, count):
+        for _ in range(count):
+            level.game.tick(0.01)
+            level.detect(0.01)
+
+    def test_a_gem_outside_its_bin_holds_back_the_win(self):
+        import mujoco
+
+        level = self.finished()
+        self.looks(level, 100)
+        self.assertFalse(level.game.over)
+        gem = level.model.joint("red_near").qposadr[0]
+        level.data.qpos[gem + 2] = 0.9  # a hand lifts it out while the last second in the exit runs
+        mujoco.mj_forward(level.model, level.data)
+        self.looks(level, 100)
+        self.assertFalse(level.game.completed)
+        self.assertEqual(level.game.score, 3)
+        level = self.finished()
+        self.looks(level, 300)
+        self.assertTrue(level.game.completed, "and with all gems in place the same robots win")
+
+    def test_a_robot_that_is_out_stays_out_when_it_trembles(self):
+        for off in ((), ("exit_keeps_robot",)):
+            level = self.finished(off)
+            level.data.qvel[level.slides["blue"][0]] = 0.5  # the partner is not done yet
+            self.looks(level, 200)
+            self.assertEqual(level.game.out, {"red"})
+            level.data.qvel[level.slides["red"][0]] = 0.03
+            self.looks(level, 5)
+            self.assertEqual(level.game.out, {"red"})
+            level.data.qpos[level.q["red"][0]] -= 0.5  # only driving out of the square ends it, and only without the rule
+            self.looks(level, 5)
+            self.assertEqual(level.game.out, {"red"} if not off else set())
+
+    def test_a_half_open_gate_is_not_shut(self):
+        level = self.finished()
+        level.game.across.discard("blue")
+        level.far["blue"], level.side["blue"] = False, -1
+        level.data.qpos[level.q["blue"][0]] = -1.0
+        level.data.qpos[level.gate_q] = 0.62
+        self.looks(level, 200)
+        self.assertEqual(level.game.out, {"red"})
+        self.assertFalse(level.game.over)
+        level.data.qpos[level.gate_q] = 0.0
+        self.looks(level, 10)
+        self.assertEqual(level.game.events[-1]["event"], "nobody_can_open_the_gate")
+
     def test_changing_rooms_beside_the_gate_loses(self):
         level = self.level()
         level.passes("red", 0.05, 1.5)

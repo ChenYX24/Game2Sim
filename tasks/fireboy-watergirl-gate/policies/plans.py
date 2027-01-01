@@ -74,7 +74,7 @@ def holder(level, robot):
     partner = level.other(robot.colour)
     yield from collect(level, robot, "near")
     yield from hold(level, robot, "near")
-    yield from robot.until(lambda: level.pressed["far"].on or level.docked[partner.colour].on, 120.0)
+    yield from robot.until(lambda: level.pressed["far"].on or partner.colour in level.game.out, 120.0)
     yield from robot.let_go()
     yield from go_through(level, robot)
     yield from leave(level, robot)

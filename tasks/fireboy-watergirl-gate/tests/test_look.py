@@ -20,14 +20,19 @@ class TestLook(unittest.TestCase):
         plan = lay.layout_of(300)
         told = []
         for build in (scene.build, lambda plan: dress(plan, scanned=False)):
-            gc.collect()  # one model at a time, because each is large
-            model = build(plan).compile()
+            gc.collect()  # one model at a time
+            spec = build(plan)
+            for mesh in [mesh for mesh in spec.meshes if "/" in mesh.name]:  # the shapes of the robots play no part here and take 200 MB
+                for geom in [geom for geom in spec.geoms if geom.meshname == mesh.name]:
+                    spec.delete(geom)
+                spec.delete(mesh)
+            model = spec.compile()
             data = mujoco.MjData(model)
             data.qpos[:] = model.qpos0 + np.random.default_rng(1).uniform(-0.3, 0.3, model.nq)
             mujoco.mj_kinematics(model, data)
             touching = bool((model.geom_contype | model.geom_conaffinity).any())
             told.append(([model.joint(i).name for i in range(model.njnt)], [model.camera(i).name for i in range(model.ncam)], data.xpos.copy(), touching))
-            del model, data
+            del spec, model, data
         played, seen = told
         self.assertEqual(played[:2], seen[:2])
         self.assertLess(np.abs(played[2] - seen[2]).max(), 1e-9)
