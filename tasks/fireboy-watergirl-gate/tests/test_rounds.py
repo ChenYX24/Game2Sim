@@ -1,4 +1,4 @@
-"""The recordings in results/rounds/ against the table. Needs numpy, and skips itself without it."""
+"""The recordings in results/rounds/ against the table. Needs numpy, and skips itself without it. It fails if a recording is missing."""
 
 import csv
 import json
@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent.parent
 ROUNDS = sorted((HERE / "results" / "rounds").glob("*.npz"))
 
 
-@unittest.skipUnless(find_spec("numpy") and ROUNDS, "needs numpy and the recordings")
+@unittest.skipUnless(find_spec("numpy"), "needs numpy")
 class Rounds(unittest.TestCase):
     def test_every_recording_is_a_trial_of_the_table(self):
         from env.recording import load

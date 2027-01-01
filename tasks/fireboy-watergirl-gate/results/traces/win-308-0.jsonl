@@ -12,8 +12,8 @@
 {"t": 42.76, "event": "gate_shut", "score": 2, "sub_goals": 4}
 {"t": 49.11, "event": "gem_lifted", "robot": "red", "gem": "red_far", "score": 2, "sub_goals": 4}
 {"t": 50.44, "event": "gem_lifted", "robot": "blue", "gem": "blue_far", "score": 2, "sub_goals": 4}
-{"t": 52.45, "event": "gem_collected", "robot": "red", "gem": "red_far", "score": 3, "sub_goals": 5}
-{"t": 53.89, "event": "gem_collected", "robot": "blue", "gem": "blue_far", "score": 4, "sub_goals": 6}
+{"t": 52.47, "event": "gem_collected", "robot": "red", "gem": "red_far", "score": 3, "sub_goals": 5}
+{"t": 53.82, "event": "gem_collected", "robot": "blue", "gem": "blue_far", "score": 4, "sub_goals": 6}
 {"t": 56.98, "event": "docked", "robot": "red", "score": 4, "sub_goals": 7}
 {"t": 58.27, "event": "docked", "robot": "blue", "score": 4, "sub_goals": 8}
 {"t": 58.27, "event": "both_robots_are_out", "score": 4, "sub_goals": 8}

@@ -13,7 +13,7 @@
 {"t": 47.97, "event": "gem_lifted", "robot": "red", "gem": "red_far", "score": 2, "sub_goals": 4}
 {"t": 49.26, "event": "gem_lifted", "robot": "blue", "gem": "blue_far", "score": 2, "sub_goals": 4}
 {"t": 50.75, "event": "gem_collected", "robot": "red", "gem": "red_far", "score": 3, "sub_goals": 5}
-{"t": 52.75, "event": "gem_collected", "robot": "blue", "gem": "blue_far", "score": 4, "sub_goals": 6}
+{"t": 52.77, "event": "gem_collected", "robot": "blue", "gem": "blue_far", "score": 4, "sub_goals": 6}
 {"t": 56.09, "event": "docked", "robot": "red", "score": 4, "sub_goals": 7}
 {"t": 57.09, "event": "docked", "robot": "blue", "score": 4, "sub_goals": 8}
 {"t": 57.09, "event": "both_robots_are_out", "score": 4, "sub_goals": 8}

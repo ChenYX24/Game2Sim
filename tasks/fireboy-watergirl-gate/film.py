@@ -28,7 +28,7 @@ WORDS = {
 }
 # Where the film of the losing plan stops for a moment: seconds after an event, how long, and what to read meanwhile
 STOPS = {"lose": (("crossed", 1.5, 4.0, "Mistake: {first} should hold the far button for {second}, but goes for its own gem."),
-                  ("nobody_can_open_the_gate", 0.0, 5.0, "{first} is out, and the gate is shut. {second} has no partner who holds it open."))}
+                  ("nobody_can_open_the_gate", 0.0, 5.0, "{first} is out, and the gate is shut: {second} has no partner to hold it open."))}
 BUSY = ("grasping", "placing", "pressing", "blocking the gate")
 
 
@@ -87,6 +87,7 @@ def frames(film, draw_level, speed, seconds, hold_s=2.5, begin=0.0):
         second = {"red": "blue", "blue": "red"}[first]
         words = words.format(first=first, second=second)
         stops += [(e["t"] + after, long, words[0].upper() + words[1:]) for e in film["events"] if e["event"] == name][:1]
+    stops = [stop for stop in stops if stop[0] >= begin]
     for now in times:
         row = row_at(film, now)
         who = watched(film, row, who)
@@ -94,7 +95,7 @@ def frames(film, draw_level, speed, seconds, hold_s=2.5, begin=0.0):
         for top, camera in ((GATE_TOP, "gate"), (ROBOT_TOP, "/".join(who))):
             picture[top:top + INSET[1], LEFT:LEFT + INSET[0]] = draw_level(row, camera, INSET)
         yield caption(picture.copy(), film, float(now), row, *who, speed)
-        while stops and begin <= stops[0][0] <= now + 1e-3 + (now >= last):
+        while stops and stops[0][0] <= now + 1e-3 + (now >= last):
             _, long, words = stops.pop(0)
             still = caption(picture, film, float(now), row, *who, speed, words)
             for _ in range(round(long * RATE)):

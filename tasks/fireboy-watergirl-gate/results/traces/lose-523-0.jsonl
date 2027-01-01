@@ -6,7 +6,7 @@
 {"t": 18.65, "event": "gate_open", "score": 2, "sub_goals": 2}
 {"t": 21.46, "event": "crossed", "robot": "red", "score": 2, "sub_goals": 3}
 {"t": 31.95, "event": "gem_lifted", "robot": "red", "gem": "red_far", "score": 2, "sub_goals": 3}
-{"t": 35.27, "event": "gem_collected", "robot": "red", "gem": "red_far", "score": 3, "sub_goals": 4}
+{"t": 35.32, "event": "gem_collected", "robot": "red", "gem": "red_far", "score": 3, "sub_goals": 4}
 {"t": 40.21, "event": "docked", "robot": "red", "score": 3, "sub_goals": 5}
 {"t": 40.4, "event": "button_released", "button": "near", "score": 3, "sub_goals": 5}
 {"t": 43.12, "event": "gate_shut", "score": 3, "sub_goals": 5}
