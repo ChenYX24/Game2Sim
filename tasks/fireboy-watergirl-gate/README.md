@@ -84,6 +84,16 @@ MUJOCO_GL=egl python film.py results/rounds/win-300.npz --out downloads/win.mp4 
 ## Results
 
 <!-- results -->
+| Condition | Plan | Completed | Timeouts | Mean time (s) | Mean score of the game | Mean benchmark score |
+|---|---|---|---|---|---|---|
+| Winning plan | `win` | 16/16 | 0 | 58.11 | 4 | 100 |
+| Losing plan | `lose` | 0/16 | 0 | 42.7 | 3 | 62.5 |
+| Losing plan, tested rule off | `lose` | 16/16 | 0 | 68.93 | 4 | 100 |
+| Shortcut | `wedge` | 0/16 | 0 | 21.4 | 2 | 25 |
+| Winning plan, new seeds | `win` | 2/2 | 0 | 57.86 | 4 | 100 |
+| Losing plan, new seeds | `lose` | 0/2 | 0 | 42.48 | 3 | 62.5 |
+| Losing plan, tested rule off, new seeds | `lose` | 2/2 | 0 | 68.69 | 4 | 100 |
+| Shortcut, new seeds | `wedge` | 0/2 | 0 | 21.09 | 2 | 25 |
 <!-- /results -->
 
 @FINDINGS@
