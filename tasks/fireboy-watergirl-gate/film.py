@@ -26,6 +26,9 @@ WORDS = {
     "partner_gem_taken": "{robot} took a gem of its partner: level lost", "gem_thrown": "a gem was thrown: level lost", "through_the_wall": "through the wall: level lost",
     "both_robots_are_out": "both robots are out: level completed", "nobody_can_open_the_gate": "nobody can open the gate anymore: level lost", "round_too_long": "stopped after 240 s",
 }
+# Where the film of the losing plan stops for a moment: seconds after an event, how long, and what to read meanwhile
+STOPS = {"lose": (("crossed", 1.5, 4.0, "Mistake: {first} should hold the far button for {second}, but goes for its own gem."),
+                  ("nobody_can_open_the_gate", 0.0, 5.0, "{second} let go to follow. The gate is shut, {first} is out, and nobody can open it."))}
 BUSY = ("grasping", "placing", "pressing", "blocking the gate")
 
 
@@ -34,28 +37,34 @@ def watched(film, row, before):
     for robot, doing in zip(("red", "blue"), film["doing"][row]):
         if str(film["actions"][doing]) in BUSY:
             return robot, "wrist"
-    return before[0], "front"
+    out = [e["robot"] for e in film["events"] if e["event"] == "docked" and e["t"] <= film["t"][row] + 1e-3]
+    return {"red": "blue", "blue": "red"}[before[0]] if before[0] in out and len(out) == 1 else before[0], "front"
 
 
-def caption(picture, film, now, row, robot, camera, speed):
+def caption(picture, film, now, row, robot, camera, speed, lesson=None):
     """Writes the numbers and the small frame onto a picture."""
     from PIL import Image, ImageDraw, ImageFont
 
     image = Image.fromarray(picture)
     draw = ImageDraw.Draw(image, "RGBA")
     big, small = ImageFont.load_default(34), ImageFont.load_default(26)
-    past = [e for e in film["events"] if e["t"] <= now + 1e-6]
+    past = [e for e in film["events"] if e["t"] <= now + 1e-3]
     goals = past[-1]["sub_goals"] if past else 0
     about = film["about"]
     off = f", rule off: {', '.join(about['rules_off'])}" if about["rules_off"] else ""
+    pace = "stopped" if lesson else f"speed {speed:g}x"
     draw.rectangle((0, 0, WIDE, 58), fill=(0, 0, 0, 170))
-    draw.text((18, 9), f"plan {about['plan']}{off}   seed {about['seed']}   {now:5.1f} s   gems {int(film['score'][row])}/4   sub-goals {goals}/8   speed {speed:g}x", font=big, fill="white")
+    draw.text((18, 9), f"plan {about['plan']}{off}   seed {about['seed']}   {now:5.1f} s   gems {int(film['score'][row])}/4   sub-goals {goals}/8   {pace}", font=big, fill="white")
     recent = [e for e in past if now - e["t"] < 4.0][-3:]
     for at, event in enumerate(recent):
         words = WORDS[event["event"]].format(**{k: str(v) for k, v in event.items()})
         top = WORDS_TOP + 42 * at
         draw.rectangle((LEFT, top, LEFT + 24 + draw.textlength(words, font=small), top + 40), fill=(0, 0, 0, 170))
         draw.text((LEFT + 12, top + 4), words, font=small, fill="white")
+    if lesson:
+        wide = draw.textlength(lesson, font=big)
+        draw.rectangle((WIDE - wide - 48, HIGH - 76, WIDE, HIGH - 12), fill=(150, 20, 10, 235))
+        draw.text((WIDE - wide - 24, HIGH - 64), lesson, font=big, fill="white")
     for top, words, colour in ((GATE_TOP, "at the gate", (235, 235, 235)), (ROBOT_TOP, f"{robot} robot, {camera} camera", {"red": (220, 60, 40), "blue": (40, 110, 225)}[robot])):
         draw.rectangle((LEFT - 3, top - 3, LEFT + INSET[0] + 2, top + INSET[1] + 2), outline=colour, width=3)
         draw.text((LEFT + 8, top + 4), words, font=small, fill="white", stroke_width=2, stroke_fill="black")
@@ -68,13 +77,23 @@ def frames(film, draw_level, speed, seconds, hold_s=2.5, begin=0.0):
     end = min(last, begin + seconds) if seconds else last
     times = np.arange(begin, end, speed / RATE)
     times = np.concatenate([times, np.full(0 if end < last else round(hold_s * RATE), last)])
+    stops, first = [], next((e["robot"] for e in film["events"] if e["event"] == "crossed"), None)
+    for name, after, long, words in STOPS.get(film["about"]["plan"], ()) if first and not film["about"]["rules_off"] else ():
+        second = {"red": "blue", "blue": "red"}[first]
+        words = words.format(first=first, second=second)
+        stops += [(e["t"] + after, long, words[0].upper() + words[1:]) for e in film["events"] if e["event"] == name][:1]
     for now in times:
         row = min(int(np.searchsorted(film["t"], now)), len(film["t"]) - 1)
         who = watched(film, row, who)
         picture = draw_level(row, "level", (WIDE, HIGH))
         for top, camera in ((GATE_TOP, "gate"), (ROBOT_TOP, "/".join(who))):
             picture[top:top + INSET[1], LEFT:LEFT + INSET[0]] = draw_level(row, camera, INSET)
-        yield caption(picture, film, float(now), row, *who, speed)
+        yield caption(picture.copy(), film, float(now), row, *who, speed)
+        while stops and begin <= stops[0][0] <= now + 1e-3 + (now >= last):
+            _, long, words = stops.pop(0)
+            still = caption(picture, film, float(now), row, *who, speed, words)
+            for _ in range(round(long * RATE)):
+                yield still
 
 
 def main():
@@ -107,7 +126,7 @@ def main():
         return
     import imageio.v2 as imageio
 
-    with imageio.get_writer(asked.out, fps=RATE, codec="libx264", quality=None, output_params=["-crf", "27", "-preset", "slow"], macro_block_size=16) as video:
+    with imageio.get_writer(asked.out, fps=RATE, codec="libx264", quality=None, output_params=["-crf", "27", "-preset", "slow"], macro_block_size=2) as video:
         for at, picture in enumerate(frames(film, draw_level, asked.speed, asked.seconds, begin=asked.begin)):
             video.append_data(picture)
             if at % 300 == 0:

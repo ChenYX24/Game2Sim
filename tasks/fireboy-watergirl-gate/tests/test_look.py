@@ -1,5 +1,6 @@
 """The dressed level in the pictures has to move like the level of the trials, and nothing in it may touch anything."""
 
+import gc
 import unittest
 
 try:
@@ -17,18 +18,20 @@ class TestLook(unittest.TestCase):
         from look.temple import dress
 
         plan = lay.layout_of(300)
-        played, seen = scene.build(plan).compile(), dress(plan, scanned=False).compile()
-        self.assertEqual([played.joint(i).name for i in range(played.njnt)], [seen.joint(i).name for i in range(seen.njnt)])
-        self.assertEqual([played.camera(i).name for i in range(played.ncam)], [seen.camera(i).name for i in range(seen.ncam)])
-        self.assertFalse((seen.geom_contype | seen.geom_conaffinity).any())
-        dice, places = np.random.default_rng(1), []
-        qpos = played.qpos0 + dice.uniform(-0.3, 0.3, played.nq)
-        for model in (played, seen):
+        told = []
+        for build in (scene.build, lambda plan: dress(plan, scanned=False)):
+            gc.collect()  # one model at a time, because each is large
+            model = build(plan).compile()
             data = mujoco.MjData(model)
-            data.qpos[:] = qpos
+            data.qpos[:] = model.qpos0 + np.random.default_rng(1).uniform(-0.3, 0.3, model.nq)
             mujoco.mj_kinematics(model, data)
-            places.append(data.xpos.copy())
-        self.assertLess(np.abs(places[0] - places[1]).max(), 1e-9)
+            touching = bool((model.geom_contype | model.geom_conaffinity).any())
+            told.append(([model.joint(i).name for i in range(model.njnt)], [model.camera(i).name for i in range(model.ncam)], data.xpos.copy(), touching))
+            del model, data
+        played, seen = told
+        self.assertEqual(played[:2], seen[:2])
+        self.assertLess(np.abs(played[2] - seen[2]).max(), 1e-9)
+        self.assertEqual((played[3], seen[3]), (True, False))
 
 
 if __name__ == "__main__":

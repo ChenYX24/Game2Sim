@@ -2,7 +2,7 @@
 
     python look/get_textures.py
 
-18 pictures, 15 MB, CC0, no account. look/textures.json names the address and the checksum of each one, as Poly Haven gave them
+18 pictures, 13 MB, CC0, no account. look/textures.json names the address and the checksum of each one, as Poly Haven gave them
 on 1 January 2027. They go into downloads/, which git ignores. Only pictures of the level need them, and no trial does.
 """
 

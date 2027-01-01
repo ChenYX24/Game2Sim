@@ -27,7 +27,8 @@ class Rounds(unittest.TestCase):
             self.assertAlmostEqual(float(film["t"][-1]), float(row["seconds"]), delta=0.01)
             self.assertEqual(int(film["score"][-1]), float(row["source_score"]))
             seeds.add(film["about"]["seed"])
-        self.assertEqual(seeds, set(task["seeds"]), "one recording for every seed")
+        self.assertEqual(seeds, {int(seed) for _, seed in rows}, "one recording for every seed of the table")
+        self.assertLessEqual(set(task["seeds"]), seeds)
 
 
 if __name__ == "__main__":

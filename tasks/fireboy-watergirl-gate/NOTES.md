@@ -12,7 +12,7 @@ For the next person or assistant who works on this folder.
 - **Robots:** two TidyBots with a gripper. The work is driving, so wheels are enough, and one hand is enough to press and to grasp.
 - **Left out:** see RULES.md.
 
-The catalog suggests this part in one line. The plan was made by Claude and agreed with the author in general terms. No proposal was posted before the pull request.
+The catalog suggests this part in one line. The plan was made by Claude and agreed with the author in general terms. No proposal was posted before the pull request. Issue #31 proposes a larger version of the same part, with three chambers, pools, a lever, and a crate. This one was built separately, and nothing was taken from there.
 
 ## Measurements of the robot
 
@@ -21,13 +21,13 @@ The catalog suggests this part in one line. The plan was made by Claude and agre
 ## Done
 
 - The rules, the layouts with 160 of them scanned, the scene, the skills, the detectors, and the plans
-- The table with 16 seeds and 4 more that were played only once, and the other plans in `results/extra.csv`
+- The table with 16 seeds, 4 that were played again after every change, and 60 new ones that were played once, all four conditions on each. The other plans stand in `results/extra.csv`
 - The way in for a model, and a script that wins through it
-- A script for the videos. Everything except the drawing itself was tried
+- The dressed level in `look/`, looked at in pictures of seed 300 from eight sides, and the script for the videos
 
 ## Open
 
-- **The videos.** Nobody has seen this level in a picture yet. Check in the first one that the gems are easy to see, and that the camera at the wrist is not hidden by the hand. So far only rays were sent from each camera, and they meet what they should
+- **Other layouts in pictures.** Only seed 300 was drawn. The stones, the columns, and the rubble differ with the seed
 - A comparison with the game: how fast a door moves, what happens under a closing door, and whether a character can leave its exit again
 - A run on GitHub or any other computer
 - A model that plays
@@ -43,11 +43,23 @@ The catalog suggests this part in one line. The plan was made by Claude and agre
 - **The memory grew from 214 to 283 MB over three trials in one process.** A level and its robots hold each other, so Python kept the old one. `run()` now frees it first, and the peak stays at 212 MB.
 - **A single robot pulled the shut gate open.** It leaned on the panel and drove sideways, and friction opened the gate by 0.35 m. The force of the gate is 60 N, and a base pushes with up to 400 N. The rule against blocking catches this after 0.2 s. We kept the force, because a stronger gate would push the robots around.
 
+- **The first pictures had holes.** MuJoCo ties the near limit of every camera to the size of the model, and the desert made the model 20 times as large. `look/temple.py` now sets this size itself.
+- **The side of the wall that the film shows lay in the dark.** The sun stood on the other side. It is behind the camera now.
+- **From the front, the wall hid the robot in the gateway.** Rays from 50 places to both robots, over a whole round, found the place of the camera in `film.py`. The camera `level` of a model still sees the wall from its narrow side, so a model also gets the camera `gate`.
+- **Two arches behind the exits hid half of each exit** in the film. They stand on the back wall now.
+- **The first stone had joints of its own**, so the cut stones looked as if they were built twice. The walls use a stone without joints.
+- **`point()` once built the dressed level too**, and a round through the tools took 382 MB. It uses the shapes of the trial again, and the peak is 214 MB. The table was not touched by this: its plans never call `point()`.
+
 ## Shortcuts that were tried
 
 | Plan | What it does | With all rules on | With its rule off |
 |---|---|---|---|
-@SHORTCUTS@
+| `wedge` | The first robot stands in the gateway, and both squeeze through before it shuts | `gate_blocked` in every trial of the table, score 25 | Wins on all 8 seeds tried, 400 to 407, after 50 to 55 s. It is quicker than the winning plan |
+| `dash` | One robot presses, lets go, and races the gate | It comes too late and waits until the clock ends the level, on seeds 400 and 401 | No rule stops it, only the way of 2.6 m |
+| `drag` | One robot leans on the shut gate and pulls it open by friction | `gate_blocked` after 9 s, on seeds 400 and 401 | Not tried |
+| `lift_partners_gem` | A robot takes the gem of its partner | `partner_gem_taken`, on seed 400 | Not tried |
+| `throw` | A robot throws its gem | `gem_thrown`, on seed 400 | Not tried |
+| `lose` | The losing plan | `nobody_can_open_the_gate` | Without `exit_keeps_robot`, nothing is lost for good, but the plan does not turn back: the clock ends the level on seed 400 |
 
 Also tried: a gem on top of a button. It weighs 0.8 N, and the cap needs 17 N, so nothing happens (`tests/test_reset.py`). Reaching over the wall is not possible: it is 1.75 m high, and the hand ends at 1.64 m when the arm is stretched upward.
 

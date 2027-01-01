@@ -1,5 +1,6 @@
 """The environment itself. The check on GitHub has no simulator, so these tests skip themselves there."""
 
+import gc
 import unittest
 from importlib.util import find_spec
 from pathlib import Path
@@ -14,6 +15,7 @@ class Level(unittest.TestCase):
         from env.rules import Game
         from env.world import World
 
+        gc.collect()  # a level is large, and its parts hold each other
         return World(layout_of(seed), Game(off))
 
     def play(self, plan, off=(), most_s=30.0):
@@ -27,9 +29,8 @@ class Level(unittest.TestCase):
         return level
 
     def test_the_same_seed_gives_the_same_start_and_the_same_motion(self):
-        first, second = self.play("win", most_s=3.0), self.play("win", most_s=3.0)
+        self.assertEqual(self.play("win", most_s=3.0).data.qpos.tolist(), self.play("win", most_s=3.0).data.qpos.tolist())
         self.assertEqual(str(self.level().start()), str(self.level().start()))
-        self.assertEqual(first.data.qpos.tolist(), second.data.qpos.tolist())
         self.assertNotEqual(str(self.level(101).start()), str(self.level(100).start()))
 
     def test_nothing_moves_when_nobody_acts(self):

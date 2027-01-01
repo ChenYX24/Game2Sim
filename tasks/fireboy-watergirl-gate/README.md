@@ -10,12 +10,13 @@ Two robots have to get from one room into the next, pick up their gems, and reac
 4. [env/interface.py](env/interface.py) is the way in for a model: pictures and numbers come out, and tools go in.
 5. [policies/plans.py](policies/plans.py) holds all plans. The winning and the losing plan are one function with one switch.
 6. [results/trials.csv](results/trials.csv) has a row for every trial, [results/rounds/](results/rounds) a full recording for every seed, and [results/extra.csv](results/extra.csv) the plans and rules that the table leaves out.
-7. [film.py](film.py) turns a recording into a video, and [extra.py](extra.py) plays what stands in `extra.csv`.
+7. [look/](look) dresses the level as the corner of a ruined temple under the open sky. Only pictures use it, and the trials never do.
+8. [film.py](film.py) turns a recording into a video, and [extra.py](extra.py) plays what stands in `extra.csv`.
 
 ## Task
 
 - Task ID: `fireboy-watergirl-gate`
-- Proposal: none was posted before the pull request
+- Proposal: none was posted before the pull request. [Issue #31](https://github.com/primorLee/Game2Sim/issues/31) proposes a larger version of the same part. This one was built separately
 - Authors, three at most, and what each one did: [@ChenYX24](https://github.com/ChenYX24) is responsible for this task. What the author decided and checked by hand stands in the pull request
 - Others who helped: nobody
 - Ability: cooperation
@@ -27,9 +28,9 @@ Two robots have to get from one room into the next, pick up their gems, and reac
 
 - Simulator and version, hardware, dependencies: MuJoCo 4.2.0 and NumPy 2.4.6, with Python 3.11 or later. One processor core and 250 MB of memory. No graphics card, except for pictures
 - Robot: two Stanford TidyBots, each with a base that slides and turns, a Kinova Gen3 arm, and a Robotiq 2F-85 gripper, from MuJoCo Menagerie. Each carries a bin on its front. The base drives at up to 0.5 m/s, and no policy can go faster, because `Robot.advance()` limits it below the skills
-- What the policy sees: a model gets a picture of the whole level, as the player has it, and two cameras on each robot. It also gets the clock, the gems of each robot, and the pose of each base. It does not get the places of things, whether its fingers hold something, whether a button is down, or how wide the gate is open. **Our own plans read the true state.** They show that a level can be won, and not that everything needed can be seen
+- What the policy sees: a model gets a picture of the whole level, as the player has it, a picture of the gate, and two cameras on each robot, one at the front and one at the wrist. It also gets the clock, the gems of each robot, and the pose of each base. It does not get the places of things, whether its fingers hold something, whether a button is down, or how wide the gate is open. **Our own plans read the true state.** They show that a level can be won, and not that everything needed can be seen
 - What the policy controls: a model starts tools, such as `go_to_work`, `grasp`, `stow`, `press`, `let_go`, and `drive`. Below them, a policy sets the speed of each base in m/s and rad/s, the place of the hand in m, and the fingers, 50 times a second. The physics runs in steps of 2 ms
-- Start and seeds: a seed decides which robot goes first and on which side of the room it works, where the gate, the buttons, the gems, the exits, and the robots are, and to which side the gate slides. Seeds 100 to 119 were used for building, and seeds 0 to 159 for the scan of the layouts. The table uses 300 to 315. Seeds 400 to 403 were played once, after the code was frozen. Seeds from 1000 on are free for training
+- Start and seeds: a seed decides which robot goes first and on which side of the room it works, where the gate, the buttons, the gems, the exits, and the robots are, and to which side the gate slides. Seeds 100 to 119 were used for building, and seeds 0 to 159 for the scan of the layouts. The table uses 300 to 315. Seeds 400 to 407 were played again after every change. Nobody had looked at seeds 500 to 559 before the last run, and they were played once, with the winning plan. Seeds from 1000 on are free for training
 - What is simplified:
   - The base slides on joints. It cannot tip or skid, and it has no wheels that turn. It pushes with up to 400 N
   - Gravity does not pull on the arm, as if its motors always held it up
@@ -37,6 +38,7 @@ Two robots have to get from one room into the next, pick up their gems, and reac
   - The gate slides into a slot of the wall and touches only robots and gems. It pushes with up to 60 N
   - The rules decide when a button opens the gate, when a gem counts, and when an exit takes a robot. An exit switches the base of its robot off
   - The pedestals, posts, and walls cannot be knocked over. The outer walls are drawn low and reach higher for contact, so that the big camera can look over them
+  - The pictures show more than the physics has: carved stone, cut gems, wooden bins, sand, and ruins outside. Where a robot touches something, what is drawn lies within 5 mm of the contact shape, and within 4 cm on walls and frames
   - The gems are plain boxes, 40 mm wide, held by friction. Nothing is fastened to a hand
 
 ### Your own policy
@@ -73,12 +75,13 @@ python skills/game2sim/scripts/check_task.py tasks/fireboy-watergirl-gate
 
 The fourth command repeats one row of the table. @TIMES@ Every round leaves a recording in `recordings/`, which git ignores.
 
-A video needs OpenGL. On a computer without a graphics card, write `osmesa` in place of `egl`:
+Pictures and videos need the surfaces of the temple, 18 files, 13 MB. The renderer is Filament, which comes with MuJoCo. On a computer without a graphics card, set `G2S_SOFTWARE=1`. The processor then needs about 2 s for a frame:
 
 ```bash
 cd tasks/fireboy-watergirl-gate
 pip install pillow imageio imageio-ffmpeg
-MUJOCO_GL=egl python film.py results/rounds/win-300.npz --out downloads/win.mp4 --seconds 5
+python look/get_textures.py
+python film.py results/rounds/win-300.npz --out downloads/win.mp4 --seconds 5
 ```
 
 ## Results

@@ -19,6 +19,7 @@ from env import scene
 from look.get_textures import path_of, wanted
 from look.shapes import Shape, gem
 
+DOORS = (1.95, 3.05)  # two arches stand on the back wall, where they hide nothing from any camera
 COURSE = 0.20  # height of one row of stones
 SKY = "ibl.ktx"  # the light of an open sky that comes with MuJoCo
 # dir of the sun, its strength in lux, and the strength of the sky. Own choice, by eye
@@ -147,7 +148,7 @@ def temple(shapes, plan, dice):
 
     # Outer walls. The side of the viewer and both ends stay as low as the contact shape, and the back wall still stands higher in places
     bumps = dice.uniform(0, 6.28, 3)
-    ruin = lambda x: 0.4 + max(0.0, 0.75 + 0.55 * math.sin(1.1 * x + bumps[0]) + 0.35 * math.sin(2.7 * x + bumps[1]))
+    ruin = lambda x: 0.4 + (min(abs(x - d) for d in DOORS) > 0.60) * max(0.0, 0.75 + 0.55 * math.sin(1.1 * x + bumps[0]) + 0.35 * math.sin(2.7 * x + bumps[1]))
     masonry(stones, dice, 0, hy + 0.1, 0.20, -hx - 0.2, hx + 0.2, ruin, ragged=0.004)
     masonry(stones, dice, 0, -hy - 0.1, 0.20, -hx - 0.2, hx + 0.2, 0.4, ragged=0.004)
     for side in (-1, 1):
@@ -173,14 +174,16 @@ def temple(shapes, plan, dice):
         pedestal(stone, x, y, lay.POST, lay.POST_HIGH, dice)
         shapes[f"{name.split('_')[0]} enamel"].turned((x, y, lay.POST_HIGH), [(lay.POST / 2 - 0.01, 0), (lay.POST / 2 - 0.011, 0.001), (0, 0.001)], sides=48)
 
-    # Each exit is a colored slab in a frame of bronze, with an arch in the end wall behind it
+    # Each exit is a colored slab in a frame of bronze
     half = lay.EXIT / 2
     for robot, (x, y) in plan["exits"].items():
         shapes[f"{robot} enamel"].block((x, y, 0.0), (half - 0.03, half - 0.03, 0.002), soft=0.001)
         for side in (-1, 1):
             bronze.block((x, y + side * (half - 0.015), 0.0), (half, 0.013, 0.003), soft=0.001)
             bronze.block((x + side * (half - 0.015), y, 0.0), (0.013, half - 0.03, 0.003), soft=0.001)
-        arch(stone, shapes[f"{robot} enamel"], hx + 0.10, y, dice)
+
+    for x in DOORS:
+        arch(stone, x, hy + 0.10, dice)
 
     # Outside: columns, fallen drums, and rubble. Inside there is only sand and grit along the foot of the walls
     for x in (-3.4, -1.7, 0.1, 1.8, 3.5):
@@ -238,24 +241,23 @@ def sheet(shape, xs, ys, high, low=-9.0):
                 shape.face([(xs[a], ys[b], z[a, b]) for a, b in ring], [normals[k] for k in ring], [(xs[a], ys[b]) for a, b in ring])
 
 
-def arch(stone, enamel, x, y, dice):
-    """A doorway without a door, made of two posts and a ring of wedge stones. It stands on the end wall, out of the reach of the robots."""
+def arch(stone, x, y, dice):
+    """An old doorway on a wall along x, made of two posts and a ring of wedge stones. It stands out of the reach of the robots."""
     wide, spring, deep = 0.36, 1.05, 0.11
     for side in (-1, 1):
-        stone.block((x, y + side * (wide + 0.08), 0.70 + 0.01), (deep, 0.08, 0.31), soft=0.012, shift=dice.uniform(0, 3, 2))
-        stone.block((x, y + side * (wide + 0.08), spring), (deep + 0.02, 0.10, 0.035), soft=0.010, shift=dice.uniform(0, 3, 2))
+        stone.block((x + side * (wide + 0.08), y, 0.71), (0.08, deep, 0.31), soft=0.012, shift=dice.uniform(0, 3, 2))
+        stone.block((x + side * (wide + 0.08), y, spring), (0.10, deep + 0.02, 0.035), soft=0.010, shift=dice.uniform(0, 3, 2))
     count, rise = 9, spring + 0.035
     for i in range(count):
         a, b = (math.pi * (i + k) / count for k in (0.012, 0.988))
         ring = [(r * math.cos(t), r * math.sin(t)) for r, t in ((wide, a), (wide + 0.17, a), (wide + 0.17, b), (wide, b))]
-        front, back = [[(x + s * deep, y + p, rise + q) for p, q in ring] for s in (1, -1)]
+        front, back = [[(x + p, y + s * deep, rise + q) for p, q in ring] for s in (-1, 1)]
         shift = tuple(dice.uniform(0, 3, 2))
         stone.face(front, shift=shift)
         stone.face(back[::-1], shift=shift)
         for j in range(4):
             k = (j + 1) % 4
             stone.face([front[j], back[j], back[k], front[k]], shift=shift)
-    enamel.turned((x - deep - 0.004, y, rise + wide + 0.085), [(0, -0.03), (0.03, 0), (0, 0.03)], sides=4)  # the color of the robot on the keystone
 
 
 def gate_leaf(wood, iron):
