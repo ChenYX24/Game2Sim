@@ -114,8 +114,8 @@ python film.py results/rounds/win-300.npz --out downloads/win.mp4 --seconds 5
 
 ## Work record
 
-- Human hours: to be filled in by the author
-- What an AI assistant did, and who verified it: Claude (Claude Opus 5.6, in Claude Code) read the sources, wrote the code, the tests, and these pages, ran the trials on the server, and wrote the script that played the table on the Mac. Codex, another AI assistant, checked the rules, the sources, the traces, the recordings, and the videos for faults, and replayed 12 rows of the table of commit `9ddbf8d` with the same results. The pull request says what the author has verified
+- Human hours: to be filled in by the author before this leaves draft
+- What an AI assistant did, and who verified it: Claude (Claude Opus 5.6, in Claude Code) read the sources, wrote the code, the tests, and these pages, ran the trials on the server, and wrote the script that played the table on the Mac. Codex, another AI assistant, checked the rules, the sources, the traces, the recordings, and samples of both videos for faults, and replayed 12 rows of the table of commit `9ddbf8d` with the same results. The pull request says what the author has verified
 - Attempts that failed, and what fixed them: see [NOTES.md](NOTES.md#failed-and-why)
 - Help from the core team: none, apart from the Skill and its scripts
 - Known limits: the plans always stand in the same way in front of a thing, so the level asks little of grasping. The decision is a single one, and a policy that has read the briefing may guess it. Both robots obey one policy, so this tests whether it plans for two bodies, and not whether two strangers understand each other
