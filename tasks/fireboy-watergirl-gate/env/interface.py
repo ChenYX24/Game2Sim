@@ -2,7 +2,7 @@
 
     from env.interface import Session
     play = Session(seed=300)
-    play.look()                          # clock, gems, pose and last result of each robot, and three kinds of cameras
+    play.look()                          # clock, gems, pose and last result of each robot, and four kinds of cameras
     play.point("level", 412, 305)        # the place in the room that a pixel shows, in m
     play.start("red", "go_to_work", x=-3.6, y=0.9)
     play.start("blue", "drive", x=-0.8, y=0.1, heading=0.0)
@@ -23,7 +23,7 @@ from env.rules import Game
 from env.world import World
 
 WIDE, HIGH = 1280, 720
-CAMERAS = ["level"] + [f"{colour}/{name}" for colour in lay.COLOURS for name in ("front", "wrist")]
+CAMERAS = ["level", "gate"] + [f"{colour}/{name}" for colour in lay.COLOURS for name in ("front", "wrist")]
 
 TOOLS = {
     "drive": "x, y, heading. Drives inside one room around what stands there. Not through the gate",
@@ -49,7 +49,7 @@ class Session:
         self.game = self.level.game
         self.tasks = dict.fromkeys(lay.COLOURS)
         self.said = dict.fromkeys(lay.COLOURS, "ready")
-        self._renderer = None
+        self._view = None
 
     def look(self, pictures=True):
         out = {"seconds": round(self.game.seconds, 1), "gems": {c: len(self.game.gems[c]) for c in lay.COLOURS}, "over": self.game.over, "completed": self.game.completed,
@@ -59,16 +59,17 @@ class Session:
         return out
 
     def picture(self, camera):
-        """An array of 720 x 1280 x 3 bytes. Needs OpenGL. On a computer without a screen, set MUJOCO_GL to egl or osmesa."""
-        if self._renderer is None:
-            self._renderer = mujoco.Renderer(self.level.model, HIGH, WIDE)
-        show = mujoco.MjvOption()
-        show.geomgroup[:] = [1, 1, 1, 0, 0, 0]
-        self._renderer.update_scene(self.level.data, camera=camera, scene_option=show)
-        return self._renderer.render()
+        """An array of 720 x 1280 x 3 bytes. Needs the surfaces from look/get_textures.py. look/view.py says how it is drawn."""
+        if self._view is None:
+            from look.view import View
+
+            self._view = View(self.level.plan, WIDE, HIGH)
+        return self._view.picture(self.level.data.qpos, camera)
 
     def point(self, camera, u, v):
-        """The place that the pixel (u, v) shows, from the upper left corner, as x, y, z in m. None if nothing is there."""
+        """The place that the pixel (u, v) shows, from the upper left corner, as x, y, z in m. None if nothing is there.
+
+        It looks at the shapes that touch. What the picture shows lies within 4 cm of them, and the ruins outside the walls count as ground."""
         camera = self.level.model.camera(camera).id
         slope = math.tan(math.radians(self.level.model.cam_fovy[camera]) / 2)
         ray = np.array([(2 * (u + 0.5) / WIDE - 1) * slope * WIDE / HIGH, (1 - 2 * (v + 0.5) / HIGH) * slope, -1.0])

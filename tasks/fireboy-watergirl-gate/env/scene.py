@@ -104,6 +104,7 @@ def build(plan):
         world.add_geom(name=f"{robot} exit", type=BOX, pos=[x, y, 0.001], size=[lay.EXIT / 2, lay.EXIT / 2, 0.001], rgba=PAINT[robot], contype=0, conaffinity=0)
 
     world.add_camera(name="level", pos=[0, -4.6, 7.4], xyaxes=[1, 0, 0, 0, 0.85, 0.53], fovy=36)  # all of the level at once, as the player sees it
+    world.add_camera(name="gate", pos=[-2.9, plan["gate_y"] - 1.3, 1.9], xyaxes=[0.434, -0.901, 0.0, 0.359, 0.173, 0.917], fovy=45)  # stands in the near room and looks at the gate. From above, the wall hides whether it is open
     for robot in lay.COLOURS:
         spec.attach(robot_spec(robot), prefix=f"{robot}/", frame=world.add_frame())
     return spec
