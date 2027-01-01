@@ -49,7 +49,7 @@ class World:
         self.gate_shut.on = True
         self.blocked = {c: Held(0.20, 0.10) for c in lay.COLOURS}
         self.binned = {name: Held(0.40, 0.40) for name in plan["gems"]}
-        self.taken = {name: Held(0.20, 0.20) for name in plan["gems"]}
+        self.lifted = {(name, c): Held(0.20, 0.20) for name in plan["gems"] for c in lay.COLOURS}
         self.flight = {name: Flight(0.25) for name in plan["gems"]}
         self.docked = {c: Held(1.0, 0.0) for c in lay.COLOURS}
         self.far = dict.fromkeys(lay.COLOURS, False)
@@ -158,8 +158,9 @@ class World:
                     change = held.step(dt, inside(place, low, high) and (held.on or 10 * i not in by))
                     if change:
                         game.happen("gem_collected" if change == "began" else "gem_lost", gem=name, robot=colour)
-                elif self.taken[name].step(dt, 10 * i in by and 0 not in by) == "began":
-                    game.happen("partner_gem_taken", gem=name, robot=colour)
+                # it is in the fingers, and touches neither its pedestal nor a bin
+                if self.lifted[name, colour].step(dt, 10 * i in by and not {0, 1, 2} & set(by)) == "began":
+                    game.happen("gem_lifted" if colour == own else "partner_gem_taken", gem=name, robot=colour)
             if self.flight[name].step(x, y, bool(by)):
                 game.happen("gem_thrown", gem=name)
             self.passes(name, x, y)

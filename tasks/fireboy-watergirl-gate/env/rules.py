@@ -96,7 +96,7 @@ class Game:
             self.out.add(robot)
         elif event == "left_exit":
             self.out.discard(robot)
-        elif event not in FOULS:
+        elif event not in FOULS and event != "gem_lifted":  # lifting a gem earns nothing yet
             raise ValueError(f"no rule knows the event {event}")
         self.score = sum(len(gems) for gems in self.gems.values())
         if event in FOULS and (FOULS[event] is None or self.on(FOULS[event])):

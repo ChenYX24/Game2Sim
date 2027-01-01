@@ -92,6 +92,10 @@ class Rules(unittest.TestCase):
         self.assertTrue(game.over and game.timed_out and not game.completed)
         self.assertEqual(game.events[-1]["event"], "round_too_long")
 
+    def test_lifting_a_gem_is_reported_and_earns_nothing(self):
+        game = play(Game(), ("gem_lifted", dict(robot="red", gem="red_near")))
+        self.assertEqual((len(game.events), game.score, game.sub_goals()), (1, 0, 0))
+
     def test_an_unknown_event_is_refused(self):
         with self.assertRaises(ValueError):
             Game().happen("something else")
